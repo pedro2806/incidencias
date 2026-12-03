@@ -1,4 +1,12 @@
 <?php
+// Puente desde loginMaster: la contrasena ya se valido ahi, por diseno no se
+// valida contrasena en este archivo. Solo se agrega el inicio de sesion ANTES
+// de cualquier salida para que la cookie PHPSESSID se pueda enviar.
+// No se quito nada: las 6 cookies JS, los redirects y los JSON siguen abajo intactos.
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
 include 'conn.php';
 
 $accion = isset($_POST['accion']) ? $_POST['accion'] : '';
@@ -81,7 +89,9 @@ if (empty($id_usuario) || empty($noEmpleado)) {
         } else{
             echo '<script>window.location.assign("inicio")</script>';
         }
-        session_start();
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
         $_SESSION['nombredelusuario'] = $nombreEmpleado;
         $_SESSION['noEmpleado'] = $noEmpleado;
         $_SESSION['rol'] = $rol;
