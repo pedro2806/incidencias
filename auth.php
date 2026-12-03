@@ -15,8 +15,10 @@
  *     solo dígitos, validando contra BD con prepared statement. Los datos
  *     de sesión se toman de la fila de BD, nunca del POST ni de la cookie.
  *  3. Si no hay sesión ni cookie válida, se niega y se hace exit SIEMPRE:
- *     - AJAX/JSON -> 401 con JSON {success:false, message:'Sesión no válida.'}
- *     - Vista normal -> header('Location: index') + fallback JS + exit.
+ *     - AJAX/JSON -> 401 con JSON {success:false, message:'Sesión no válida.',
+ *       redirect:'../loginMaster/inicio'} para que el JS redirija ahí.
+ *     - Vista normal -> header('Location: ../loginMaster/inicio') + fallback
+ *       JS + exit (mismo destino que trace: ../loginMaster/inicio).
  *
  * No emite salida en el camino feliz (return del include). No toca menu.php.
  */
@@ -62,10 +64,10 @@ $esAjax = (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower((string) $_SER
 if ($esAjax) {
     http_response_code(401);
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['success' => false, 'message' => 'Sesión no válida.']);
+    echo json_encode(['success' => false, 'message' => 'Sesión no válida.', 'redirect' => '../loginMaster/inicio']);
     exit;
 }
 
-header('Location: index');
-echo '<script>window.location.assign("index")</script>';
+header('Location: ../loginMaster/inicio');
+echo '<script>window.location.assign("../loginMaster/inicio")</script>';
 exit;
