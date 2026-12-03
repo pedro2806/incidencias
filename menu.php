@@ -102,7 +102,7 @@ if ($tieneAdmin){
                 <a class = "collapse-item" href = "listavacaciones">Lista de Vacaciones</a>
                 <a class = "collapse-item" href = "calendarioVacaciones">Calendario de Vacaciones</a>
                 <a class = "collapse-item" href = "mandarNomina">Control pagos nómina</a>
-                <a class = "collapse-item" href = "verVacaciones">Ver solicitudes de vacaciones</a>
+                <a class = "collapse-item" href = "verVacaciones">Permutar (Solicitudes de vacaciones detalle)</a>
                 <a class = "collapse-item" href = "verActividades">Planeación semanal OTs</a>
                 <a class = "collapse-item" href = "restarDias">Restar días </a>
                 <a class = "collapse-item" href = "detalleVacacionesFull">Detalle de Vacaciones</a>
