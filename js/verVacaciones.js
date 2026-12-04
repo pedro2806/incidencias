@@ -101,7 +101,7 @@ function llenaTablaVacaciones() {
     var empleado = $('#filtro-ingeniero').val();
 
     var acciones = '<div class="d-flex justify-content-center gap-1">' +
-        '<button class="btn btn-sm btn-outline-primary" title="Permutar" onclick="permutarSolicitud(this)"><i class="fas fa-check"></i></button>' +        
+        '<button class="btn btn-sm btn-outline-primary" title="Permutar" onclick="permutarSolicitud(this)"><i class="fas fa-check"></i> Permutar</button>' +        
         '</div>';
 
     $.ajax({
