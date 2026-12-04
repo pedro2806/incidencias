@@ -104,7 +104,7 @@ if ($accion === "llenaTablaVacaciones") {
             INNER JOIN usuarios u ON s.empleado = u.noEmpleado
             WHERE s.fesolicitud BETWEEN DATE_SUB(CURDATE(), INTERVAL 2 YEAR) AND CURDATE()
               AND u.noEmpleado = ?
-            ORDER BY s.fesolicitud DESC";
+            ORDER BY s.feinicio DESC, s.fefin DESC, s.id DESC";
 
     if ($stmt = $conn->prepare($sql)) {
         $stmt->bind_param("i", $empleado);
@@ -194,6 +194,62 @@ if ($accion === 'permutarSolicitud') {
     if ($idSolicitud <= 0 || empty($nuevoInicio) || empty($nuevoFin)) {
         echo json_encode(array('error' => 'Datos inválidos'));
         exit;
+    }
+
+    // Fechas con formato YYYY-MM-DD y fin no antes que inicio.
+    $fechaIni = DateTime::createFromFormat('Y-m-d', $nuevoInicio);
+    $fechaFin = DateTime::createFromFormat('Y-m-d', $nuevoFin);
+    if (!$fechaIni || $fechaIni->format('Y-m-d') !== $nuevoInicio
+        || !$fechaFin || $fechaFin->format('Y-m-d') !== $nuevoFin
+        || $nuevoFin < $nuevoInicio) {
+        echo json_encode(array('error' => 'Fechas inválidas: la fecha de fin no puede ser antes que la de inicio.'));
+        exit;
+    }
+
+    // Cargar la solicitud a permutar: debe existir y no estar rechazada
+    // por el jefe (estatus = 3) ni por RH (autorizaRH = 3).
+    $stmtSol = $conn->prepare("SELECT empleado, estatus, autorizaRH FROM solicitudes WHERE id = ? LIMIT 1");
+    if (!$stmtSol) {
+        echo json_encode(array('error' => 'Error en la preparación de la consulta'));
+        exit;
+    }
+    $stmtSol->bind_param("i", $idSolicitud);
+    $stmtSol->execute();
+    $resSol = $stmtSol->get_result();
+    if (!$resSol || $resSol->num_rows !== 1) {
+        $stmtSol->close();
+        echo json_encode(array('error' => 'Solicitud no encontrada'));
+        exit;
+    }
+    $sol = $resSol->fetch_assoc();
+    $stmtSol->close();
+    if ((int) $sol['estatus'] === 3 || (int) $sol['autorizaRH'] === 3) {
+        echo json_encode(array('error' => 'No se puede permutar una solicitud rechazada.'));
+        exit;
+    }
+    $empleadoSol = (int) $sol['empleado'];
+
+    // No permutar a días ya tomados: otra solicitud del mismo empleado
+    // (no rechazada por jefe ni por RH) que se cruce con el nuevo rango.
+    // Se excluye la propia solicitud que se está permutando.
+    $sqlSolape = "SELECT DATE_FORMAT(feinicio, '%d/%m/%Y') AS ini,
+                         DATE_FORMAT(fefin, '%d/%m/%Y') AS fin
+                  FROM solicitudes
+                  WHERE empleado = ? AND id <> ?
+                    AND estatus <> 3 AND autorizaRH <> 3
+                    AND feinicio <= ? AND fefin >= ?
+                  LIMIT 1";
+    if ($stmtSolape = $conn->prepare($sqlSolape)) {
+        $stmtSolape->bind_param("iiss", $empleadoSol, $idSolicitud, $nuevoFin, $nuevoInicio);
+        $stmtSolape->execute();
+        $resSolape = $stmtSolape->get_result();
+        if ($resSolape && $resSolape->num_rows > 0) {
+            $choque = $resSolape->fetch_assoc();
+            $stmtSolape->close();
+            echo json_encode(array('error' => 'Esos días ya están tomados: el empleado ya tiene una solicitud del ' . $choque['ini'] . ' al ' . $choque['fin'] . '.'));
+            exit;
+        }
+        $stmtSolape->close();
     }
 
     // Actualizar la solicitud en la base de datos
