@@ -100,10 +100,6 @@ function badgeEstatus(registro) {
 function llenaTablaVacaciones() {
     var empleado = $('#filtro-ingeniero').val();
 
-    var acciones = '<div class="d-flex justify-content-center gap-1">' +
-        '<button class="btn btn-sm btn-outline-primary" title="Permutar" onclick="permutarSolicitud(this)"><i class="fas fa-check"></i> Permutar</button>' +        
-        '</div>';
-
     $.ajax({
         url: 'acciones_verVacaciones.php',
         method: 'POST',
@@ -115,6 +111,15 @@ function llenaTablaVacaciones() {
 
             var filas = [];
             registros.forEach(function (Registro) {
+                // Sin botón Permutar si la solicitud está rechazada por el
+                // jefe (Estatus = 3) o por RH (autorizaRH = 3).
+                var acciones = '';
+                if (Registro.Estatus != 3 && Registro.autorizaRH != 3) {
+                    acciones = '<div class="d-flex justify-content-center gap-1">' +
+                        '<button class="btn btn-sm btn-outline-primary" title="Permutar" onclick="permutarSolicitud(this)"><i class="fas fa-check"></i> Permutar</button>' +
+                        '</div>';
+                }
+
                 // Estatus de pago discreto y profesional                
                 let badgePagoProvisional = '<span class="badge badge-light text-primary border font-weight-normal">Pendiente Pago</span>';
 
@@ -202,7 +207,12 @@ function permutarSolicitud(button) {
             if (!nuevaFechaInicio || !nuevaFechaFin) {
                 swal.showValidationMessage('Por favor ingresa ambas fechas.');
                 return false;
-            }   
+            }
+
+            if (nuevaFechaFin < nuevaFechaInicio) {
+                swal.showValidationMessage('La fecha de fin no puede ser antes que la de inicio.');
+                return false;
+            }
 
             return { nuevaFechaInicio, nuevaFechaFin };
         }
@@ -225,7 +235,9 @@ function permutarSolicitud(button) {
                         swal.fire('Éxito', 'La solicitud ha sido permutada correctamente.', 'success');
                         llenaTablaVacaciones(); // Refresca la tabla después de permutar
                     } else {
-                        swal.fire('Error', 'Hubo un problema al permutar la solicitud.', 'error');
+                        // Muestra el motivo que manda el servidor
+                        // (días ya tomados, solicitud rechazada, fechas inválidas).
+                        swal.fire('Error', (response && response.error) ? response.error : 'Hubo un problema al permutar la solicitud.', 'error');
                     }
                 },
                 error: function (jqXHR, textStatus, errorThrown) {
