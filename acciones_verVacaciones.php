@@ -104,7 +104,7 @@ if ($accion === "llenaTablaVacaciones") {
             INNER JOIN usuarios u ON s.empleado = u.noEmpleado
             WHERE s.fesolicitud BETWEEN DATE_SUB(CURDATE(), INTERVAL 2 YEAR) AND CURDATE()
               AND u.noEmpleado = ?
-            ORDER BY s.fesolicitud DESC";
+            ORDER BY s.feinicio DESC, s.fefin DESC, s.id DESC";
 
     if ($stmt = $conn->prepare($sql)) {
         $stmt->bind_param("i", $empleado);

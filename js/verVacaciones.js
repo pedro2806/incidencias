@@ -45,6 +45,11 @@ $(document).ready(function () {
     $('#TvacacionesPersonal').DataTable({
         "language": idiomaDataTable,
         autoWidth: false,
+        // Sin orden inicial: respeta el orden que manda el servidor
+        // (periodo más reciente primero); sin esto DataTables reordena
+        // por la columna 0 (ID oculto) ascendente y el cambio del SQL
+        // no se vería en pantalla.
+        "order": [],
         columnDefs: [
             {
                 "targets": [0], // Oculta la columna del ID (la primera posición)
